@@ -1,143 +1,194 @@
-# Campaign Manager - Marketing Campaign Tracking Tool
+# RideHub - Ride-Hailing Aggregator
 
 ## Overview
-A professional business tool for account managers to create, track, and analyze marketing campaigns. Built with React, Express, and TypeScript using a modern B2B SaaS design approach.
+A mobile-first ride-hailing aggregator app that allows users to compare prices and book rides across Uber, Ola, and Rapido from a single platform. Built with React, Express, TypeScript, and PostgreSQL.
 
 ## Recent Changes
 - **2025-10-31**: Initial implementation
-  - Created complete data schema for campaigns with performance metrics
-  - Built all frontend components (Dashboard, Campaigns, Campaign Form, Analytics)
-  - Implemented professional B2B design system with Inter font and clean aesthetics
-  - Added comprehensive filtering, search, and export capabilities
+  - Created complete data schema for users, rides, saved locations, and payment methods
+  - Built all frontend pages with mobile-first design
+  - Implemented map-based home interface with location search
+  - Added price comparison bottom sheet with provider cards
+  - Created booking flow, ride tracking simulation, and ride history
+  - Integrated PostgreSQL database for persistence
+  - Added bottom tab navigation for mobile UX
 
 ## Project Architecture
 
 ### Technology Stack
 - **Frontend**: React 18, TypeScript, Tailwind CSS, shadcn/ui components
 - **Backend**: Express.js, Node.js
-- **Database**: In-memory storage (MemStorage) for development
-- **Charts**: Recharts for data visualization
-- **Forms**: React Hook Form with Zod validation
+- **Database**: PostgreSQL (Neon) for persistence
 - **State Management**: TanStack Query (React Query v5)
 - **Routing**: Wouter
+- **Maps**: Simulated map interface (Google Maps integration pending)
 
 ### Data Model
-**Campaign Schema** (`shared/schema.ts`):
-- Basic Info: id, name, client, status (draft/active/paused/completed/archived)
-- Financial: budget, spend
-- Timeline: startDate, endDate
-- Content: objectives (campaign goals)
-- Distribution: channels[] (social, email, search, display, video, content)
-- Metrics: impressions, clicks, conversions
+**Users Schema** (`shared/schema.ts`):
+- Basic Info: id, email, password, name, phone
+- Metadata: createdAt
+
+**Saved Locations Schema**:
+- User reference: userId
+- Location details: label (home/work/custom), address, latitude, longitude
+- Metadata: createdAt
+
+**Rides Schema**:
+- User reference: userId
+- Service details: service (uber/ola/rapido), vehicleType
+- Route: pickupAddress, pickupLat, pickupLng, dropoffAddress, dropoffLat, dropoffLng
+- Metrics: distance, duration, baseFare, surgeFare, totalFare
+- Status: status (confirmed/ongoing/completed/cancelled)
+- Driver: driverName, driverRating, vehicleNumber
+- Metadata: bookedAt, completedAt
+
+**Payment Methods Schema**:
+- User reference: userId
+- Payment details: type (card/upi/wallet/cash), label, isDefault, last4
 - Metadata: createdAt
 
 ### Frontend Structure
 
 **Pages** (`client/src/pages/`):
-1. **Dashboard** (`dashboard.tsx`)
-   - Metric cards showing Active Campaigns, Total Budget, Clicks, Conversions
-   - Recent campaigns list with status badges
-   - Performance summary with calculated metrics (CTR, conversion rate, ROI)
-   - Empty states for new users
+1. **Home** (`home.tsx`)
+   - Simulated map interface with pickup/dropoff markers
+   - Floating search bar with location inputs
+   - Recent searches quick access
+   - Quick stats card (services, rating, availability)
+   - Triggers price comparison sheet
 
-2. **Campaigns** (`campaigns.tsx`)
-   - Full campaign list with data table
-   - Advanced filtering by status and channel
-   - Search functionality by campaign name or client
-   - Export button triggering export dialog
-   - Inline actions (edit, delete)
+2. **Price Comparison Sheet** (`components/price-comparison-sheet.tsx`)
+   - Bottom sheet with drag handle
+   - Provider cards for Uber, Ola, Rapido
+   - Multiple vehicle types (sedan, hatchback, bike, auto)
+   - "Best Price" badges
+   - Surge pricing indicators
+   - ETA display
+   - Selection and booking CTA
 
-3. **Campaign Form** (`campaign-form.tsx`)
-   - Multi-section form layout (Basic Info, Budget & Timeline, Channels, Performance)
-   - Create new or edit existing campaigns
-   - Form validation using Zod schemas
-   - Channel selection with checkboxes
-   - Status dropdown selection
+3. **Book Ride** (`book.tsx`)
+   - Route details with pickup/dropoff
+   - Service information card
+   - Payment method selection
+   - Fare breakdown (base + taxes)
+   - Confirm booking button
 
-4. **Analytics** (`analytics.tsx`)
-   - Summary metric cards
-   - Performance timeline line chart (impressions, clicks, conversions over time)
-   - Channel performance bar chart
-   - Campaign comparison chart with dual Y-axis
+4. **Tracking** (`tracking.tsx`)
+   - Full-screen map with animated driver marker
+   - ETA badge at top
+   - Driver details card with photo, rating, vehicle info
+   - Call/Message buttons
+   - Ride status timeline
+   - Cancel ride option
 
-**Components** (`client/src/components/`):
-- **export-dialog.tsx**: Modal for exporting data as CSV or JSON with date filtering
+5. **History** (`history.tsx`)
+   - Stats cards (total rides, spent, avg fare)
+   - Ride list with service logos
+   - Route preview, date, time, price
+   - More options menu per ride
+
+6. **Saved Locations** (`saved.tsx`)
+   - List of saved places with icons
+   - Home, Work, and custom locations
+   - Add location dialog
+   - Delete functionality
+
+7. **Profile** (`profile.tsx`)
+   - User avatar and info
+   - Stats cards (rides, spending, rating)
+   - Menu items (edit profile, payment, notifications, help, etc.)
+   - Logout button
 
 **Navigation**:
-- Top horizontal navigation bar with logo and page links
-- Sticky header with active state highlighting
-- Responsive design with mobile considerations
+- Bottom tab bar (Home, History, Saved, Profile)
+- Hide navigation on booking and tracking screens
+- Active state highlighting
+- Icon-based navigation
 
 ### Backend Structure
 
 **Storage Interface** (`server/storage.ts`):
-- IStorage interface defining all CRUD operations
-- MemStorage implementation with in-memory Map storage
-- Campaign operations: create, read, update, delete, list, filter
+- IStorage interface with all CRUD operations
+- DatabaseStorage implementation using Drizzle ORM
+- Methods for users, saved locations, rides, payment methods
 
 **API Routes** (`server/routes.ts`):
-- GET `/api/campaigns` - List all campaigns with optional filtering
-- POST `/api/campaigns` - Create new campaign
-- GET `/api/campaigns/:id` - Get single campaign
-- PATCH `/api/campaigns/:id` - Update campaign
-- DELETE `/api/campaigns/:id` - Delete campaign
-- GET `/api/campaigns/export` - Export data (CSV/JSON)
+- POST `/api/auth/register` - User registration
+- GET `/api/auth/user/:id` - Get user profile
+- GET `/api/locations/:userId` - List saved locations
+- POST `/api/locations` - Create saved location
+- DELETE `/api/locations/:id/:userId` - Delete location
+- GET `/api/rides/:userId` - User ride history
+- POST `/api/rides` - Create new ride booking
+- PATCH `/api/rides/:id` - Update ride status
+- GET `/api/payment-methods/:userId` - List payment methods
+- POST `/api/payment-methods` - Add payment method
+- DELETE `/api/payment-methods/:id/:userId` - Delete payment method
+- PUT `/api/payment-methods/:id/:userId/default` - Set default payment
+- POST `/api/estimate-price` - Get price estimation (simulated)
 
 ### Design System
 
-**Colors** (Professional B2B theme):
-- Primary: Blue (#3B82F6 variants) for actions and highlights
-- Backgrounds: Subtle grays with minimal contrast for hierarchy
-- Status colors: Green (active), Gray (draft), Amber (paused), Blue (completed)
-- Charts: Multi-color palette for data visualization
+**Colors** (Mobile-first theme):
+- Primary: Blue for actions and highlights
+- Service colors: Black (Uber), Green (Ola), Yellow (Rapido)
+- Status colors: Blue (active), Green (completed), Yellow (waiting)
+- Backgrounds: Gradient map backgrounds with subtle patterns
 
 **Typography**:
-- Primary Font: Inter (sans-serif) for UI and body text
-- Monospace Font: JetBrains Mono for numerical data and metrics
-- Hierarchy: 3xl (page titles), xl (section headers), lg (card titles), base (body), sm (supporting)
+- Primary Font: Inter for UI and body text
+- Monospace Font: Roboto Mono for prices and numerical data
+- Hierarchy: 2xl (page titles), lg (card titles), base (body), sm (supporting), xs (labels)
 
 **Spacing**:
-- Small: p-2, gap-2 (8px) for tight groupings
+- Tight: p-2, gap-2 (8px) for card internals
 - Standard: p-4, gap-4 (16px) for general layouts
-- Section: p-6, py-8 (24-32px) for major sections
-- Layout: p-8, gap-12 (32-48px) for page-level spacing
+- Section: p-6, gap-6 (24px) for major sections
 
 **Components**:
-- Cards with subtle borders and minimal shadows
-- Buttons using hover-elevate and active-elevate-2 utilities
-- Status badges with rounded-full styling
-- Data tables with sticky headers and row hover states
+- Bottom sheet with drag handle for price comparison
+- Floating cards on map interface
+- Avatar components for driver profiles
+- Status badges with appropriate colors
 - Loading skeletons for async data
 - Empty states with icons and CTAs
+- Bottom navigation with active states
 
 ### Key Features
 
-1. **Campaign Management**
-   - Create/edit campaigns with comprehensive details
-   - Status tracking through campaign lifecycle
-   - Multi-channel support
-   - Budget and timeline management
-   - Performance metrics tracking
+1. **Multi-Service Comparison**
+   - Simulated Uber, Ola, and Rapido integrations
+   - Real-time price comparison
+   - Multiple vehicle types per service
+   - Best price highlighting
+   - Surge pricing indicators
 
-2. **Analytics & Insights**
-   - Visual charts showing performance trends
-   - Channel-based analysis
-   - Campaign comparisons
-   - Calculated metrics: CTR, conversion rate, ROI
+2. **Booking Flow**
+   - Location search and selection
+   - Price comparison and service selection
+   - Payment method choice
+   - Ride confirmation
+   - Live tracking simulation
 
-3. **Data Export**
-   - CSV export (Excel-compatible)
-   - JSON export (developer-friendly)
-   - Date range filtering
-   - Calculated metrics included in export
+3. **Ride Management**
+   - Complete ride history
+   - Ride details with route, price, date
+   - Statistics dashboard
+   - Past ride filtering
 
 4. **User Experience**
-   - Professional business interface
-   - Responsive design for all screen sizes
-   - Consistent spacing and typography
+   - Mobile-first responsive design
+   - Bottom tab navigation
+   - Map-centric interface
+   - Smooth animations and transitions
    - Loading and empty states
-   - Form validation with helpful error messages
-   - Toast notifications for actions
+   - Toast notifications
+
+5. **Saved Features**
+   - Quick access to frequent locations
+   - Multiple payment methods
+   - Default payment selection
+   - User profile management
 
 ## Development Workflow
 
@@ -147,22 +198,50 @@ npm run dev
 ```
 This starts both the Express backend and Vite frontend on the same port.
 
+**Database Management**:
+```bash
+npm run db:push
+```
+Pushes schema changes to PostgreSQL database.
+
 **Key Dependencies**:
 - @tanstack/react-query - Data fetching and caching
-- react-hook-form - Form state management
-- zod - Runtime type validation
-- recharts - Data visualization
+- @neondatabase/serverless - PostgreSQL connection
+- drizzle-orm - Type-safe database queries
+- wouter - Lightweight routing
 - lucide-react - Icon library
 - date-fns - Date formatting
 - shadcn/ui - Component library
 
+## Implementation Notes
+
+**Simulated Features** (Demo Mode):
+- Service integrations (Uber/Ola/Rapido APIs require partnerships)
+- Map interface (Google Maps API integration pending)
+- Real-time location tracking
+- Price calculations (using distance-based algorithms)
+- Driver assignment and tracking
+- Live ETA updates
+
+**Production Requirements**:
+- Google Maps JavaScript API key for real maps
+- Official API partnerships with Uber, Ola, Rapido
+- Real-time location services integration
+- Payment gateway integration (Stripe/Razorpay)
+- SMS/Push notification services
+- Driver database and assignment logic
+- Legal compliance and insurance requirements
+
 ## Future Enhancements
-- Persistent PostgreSQL database integration
-- Multi-user authentication and authorization
-- File uploads for campaign assets
-- Automated reporting with scheduled emails
-- Campaign templates for faster creation
-- Budget tracking with spend alerts
-- Advanced analytics with custom metrics
-- Integration with advertising platforms
-- Collaborative features (comments, assignments)
+- Real Google Maps integration with API key
+- Actual ride service API integrations (requires B2B partnerships)
+- Real-time WebSocket updates for tracking
+- Payment processing with Stripe/Razorpay
+- Ride scheduling for future bookings
+- Driver ratings and reviews system
+- Multi-stop ride support
+- Ride sharing options
+- Referral and rewards program
+- Customer support chat
+- Push notifications
+- SMS alerts

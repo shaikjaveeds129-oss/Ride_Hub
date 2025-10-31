@@ -1,73 +1,69 @@
-import { Switch, Route } from "wouter";
+import { Switch, Route, useLocation } from "wouter";
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/not-found";
-import Dashboard from "@/pages/dashboard";
-import Campaigns from "@/pages/campaigns";
-import CampaignForm from "@/pages/campaign-form";
-import Analytics from "@/pages/analytics";
-import { LayoutDashboard, Target, BarChart3 } from "lucide-react";
-import { Link, useLocation } from "wouter";
-import { Button } from "@/components/ui/button";
+import Home from "@/pages/home";
+import History from "@/pages/history";
+import SavedLocations from "@/pages/saved";
+import Profile from "@/pages/profile";
+import BookRide from "@/pages/book";
+import Tracking from "@/pages/tracking";
+import { Home as HomeIcon, Clock, MapPin, User } from "lucide-react";
 
-function Navigation() {
+function BottomNav() {
   const [location] = useLocation();
 
   const navItems = [
-    { path: "/", label: "Dashboard", icon: LayoutDashboard },
-    { path: "/campaigns", label: "Campaigns", icon: Target },
-    { path: "/analytics", label: "Analytics", icon: BarChart3 },
+    { path: "/", label: "Home", icon: HomeIcon },
+    { path: "/history", label: "History", icon: Clock },
+    { path: "/saved", label: "Saved", icon: MapPin },
+    { path: "/profile", label: "Profile", icon: User },
   ];
 
   return (
-    <header className="border-b sticky top-0 bg-background z-50">
-      <div className="max-w-7xl mx-auto px-4 md:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-16">
-          <div className="flex items-center gap-8">
-            <Link href="/">
-              <div className="flex items-center gap-2 hover-elevate active-elevate-2 p-2 rounded-md -ml-2">
-                <Target className="w-6 h-6 text-primary" />
-                <span className="font-semibold text-lg">Campaign Manager</span>
-              </div>
-            </Link>
-            <nav className="hidden md:flex items-center gap-2">
-              {navItems.map((item) => {
-                const Icon = item.icon;
-                const isActive = location === item.path || 
-                  (item.path === "/campaigns" && location.startsWith("/campaigns"));
-                return (
-                  <Link key={item.path} href={item.path}>
-                    <Button
-                      variant="ghost"
-                      className={isActive ? "bg-accent" : ""}
-                      data-testid={`nav-${item.label.toLowerCase()}`}
-                    >
-                      <Icon className="w-4 h-4" />
-                      {item.label}
-                    </Button>
-                  </Link>
-                );
-              })}
-            </nav>
-          </div>
-        </div>
+    <div className="fixed bottom-0 left-0 right-0 bg-background border-t z-50 pb-safe">
+      <div className="flex items-center justify-around h-16">
+        {navItems.map((item) => {
+          const Icon = item.icon;
+          const isActive = location === item.path;
+          return (
+            <a
+              key={item.path}
+              href={item.path}
+              className={`flex flex-col items-center justify-center flex-1 h-full gap-1 transition-colors ${
+                isActive ? "text-primary" : "text-muted-foreground"
+              }`}
+              data-testid={`nav-${item.label.toLowerCase()}`}
+            >
+              <Icon className={`w-6 h-6 ${isActive ? "fill-current" : ""}`} />
+              <span className="text-xs font-medium">{item.label}</span>
+            </a>
+          );
+        })}
       </div>
-    </header>
+    </div>
   );
 }
 
 function Router() {
+  const [location] = useLocation();
+  const hideNav = location === "/book" || location === "/tracking";
+
   return (
-    <Switch>
-      <Route path="/" component={Dashboard} />
-      <Route path="/campaigns" component={Campaigns} />
-      <Route path="/campaigns/new" component={CampaignForm} />
-      <Route path="/campaigns/:id" component={CampaignForm} />
-      <Route path="/analytics" component={Analytics} />
-      <Route component={NotFound} />
-    </Switch>
+    <>
+      <Switch>
+        <Route path="/" component={Home} />
+        <Route path="/history" component={History} />
+        <Route path="/saved" component={SavedLocations} />
+        <Route path="/profile" component={Profile} />
+        <Route path="/book" component={BookRide} />
+        <Route path="/tracking" component={Tracking} />
+        <Route component={NotFound} />
+      </Switch>
+      {!hideNav && <BottomNav />}
+    </>
   );
 }
 
@@ -75,12 +71,7 @@ function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
-        <div className="min-h-screen flex flex-col">
-          <Navigation />
-          <main className="flex-1 max-w-7xl w-full mx-auto px-4 md:px-6 lg:px-8 py-8">
-            <Router />
-          </main>
-        </div>
+        <Router />
         <Toaster />
       </TooltipProvider>
     </QueryClientProvider>

@@ -1,149 +1,180 @@
-# Design Guidelines: Marketing Campaign Management Tool
+# Design Guidelines: RideHub - Ride-Hailing Aggregator
 
 ## Design Approach
 
-**Selected Approach**: Design System-Based (Modern B2B SaaS)
-**Justification**: This is a utility-focused, data-intensive business productivity tool where efficiency, clarity, and professional presentation are paramount. Drawing inspiration from Linear, Notion, and similar enterprise tools.
+**Selected Approach**: Reference-Based (Modern Mobile-First Aggregator)
+**Primary References**: Uber (ride booking flow), Hopper (price comparison), Google Maps (map interaction), Kayak (multi-provider aggregation)
+**Justification**: Experience-focused consumer app where speed, trust, and seamless booking are critical differentiators in a competitive market.
 
 **Key Design Principles**:
-- Data clarity over decoration
-- Efficient workflows and minimal clicks
-- Professional, trustworthy appearance
-- Scannable information architecture
+- Mobile-first, thumb-friendly interactions
+- Map as primary canvas with floating UI
+- Instant price visibility without hunting
+- One-tap booking confidence
+- Visual hierarchy for deal spotting
 
 ## Typography System
 
-**Primary Font**: Inter (Google Fonts)
-**Secondary Font**: JetBrains Mono (for data/numbers)
+**Primary Font**: Inter (Google Fonts) - clean, readable at small sizes
+**Secondary Font**: SF Mono (for pricing, ETAs)
 
 **Hierarchy**:
-- Page Titles: text-3xl, font-semibold
-- Section Headers: text-xl, font-semibold
-- Card/Panel Titles: text-lg, font-medium
+- Page Headers: text-2xl, font-bold (rarely used - map-centric)
+- Card Titles: text-lg, font-semibold
+- Price Display: text-2xl, font-bold, font-mono
 - Body Text: text-base, font-normal
-- Supporting Text: text-sm, font-normal
-- Data Labels: text-xs, font-medium, uppercase, tracking-wider
-- Numerical Data: text-base, font-mono
+- Supporting Info: text-sm, font-normal
+- Micro Labels: text-xs, font-medium
+- ETA/Distance: text-sm, font-mono
 
 ## Layout System
 
-**Spacing Primitives**: Use Tailwind units of 2, 4, 6, 8, and 12
-- Micro spacing: p-2, gap-2
-- Standard spacing: p-4, gap-4, m-4
-- Section spacing: p-6, py-8
-- Major layout: p-8, gap-12
+**Spacing Primitives**: Tailwind units of 2, 4, and 8
+- Tight spacing: p-2, gap-2 (within cards)
+- Standard: p-4, gap-4 (between elements)
+- Section: p-8 (major containers)
 
-**Grid Structure**:
-- Main container: max-w-7xl with px-4 md:px-6 lg:px-8
-- Dashboard cards: grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4
-- Content sections: Single column with sidebars where appropriate
+**Mobile-First Grid**: Single column with map overlay pattern, desktop uses 40/60 split (sidebar/map)
 
 ## Component Library
 
-### Navigation
-**Top Navigation Bar**:
-- Fixed header with application logo/name
-- Main navigation links (Dashboard, Campaigns, Analytics, Export)
-- User profile dropdown in top-right
+### Map Interface
+**Full-Screen Map Canvas**:
+- Mapbox GL or Google Maps integration
+- Occupies full viewport with UI floating above
+- Pickup/dropoff markers with animated pulse
+- Route polyline when ride selected
+- Zoom controls bottom-right
+- Current location button top-right
+
+**Floating Search Bar** (top of screen):
+- Two-field design: "Pickup" and "Dropoff" with swap icon between
+- Rounded-2xl with shadow-xl
+- Height: h-16 per field stacked vertically with gap-2
+- Icons: location pin, search magnifying glass
+- Tap reveals autocomplete dropdown with recent/saved locations
+
+### Price Comparison Bottom Sheet
+**Sliding Panel** (from bottom, over map):
+- Initial peek state shows 3 provider cards (h-24 each)
+- Swipe up to expand full comparison view
+- Drag handle indicator at top-center
+- Backdrop blur when expanded
+
+**Provider Card**:
+- Horizontal layout: Provider Logo (w-12 h-12) | Service Name + Vehicle Type | Price (text-2xl, font-bold, font-mono) | ETA
+- Subtle border with rounded-xl
+- Tap entire card to select
+- Selected state: border-2 with checkmark icon
+- "Best Deal" badge (rounded-full, absolute top-right) for cheapest
+- Service icons: economy car, sedan, bike, auto-rickshaw
+
+**Card Sections** (within expanded sheet):
+- Sort/Filter Pills (top): "Cheapest First", "Fastest", "Premium"
+- Provider Cards Grid (scrollable)
+- Saved Payment Method preview at bottom
+
+### Booking Confirmation Flow
+**Confirmation Screen** (full takeover):
+- Top: Route summary card (pickup → dropoff with distance/time)
+- Middle: Selected provider large card with driver rating, vehicle details
+- Payment method selector (horizontal scroll of cards)
+- Price breakdown dropdown (fare split, taxes)
+- Large CTA button at bottom: "Confirm & Book" (h-14, rounded-xl, font-semibold)
+
+**Post-Booking Tracking**:
+- Map with live driver location
+- Top card: Driver photo, name, rating, vehicle number, ETA countdown
+- Bottom fixed bar: Call/Chat buttons, "Cancel Ride" link
+- Status timeline: Waiting → Arriving → En route → Completed
+
+### Navigation & Structure
+**Bottom Tab Bar** (mobile):
+- 4 tabs: Home (map icon), History, Saved Places, Profile
+- Icons: w-6 h-6, active state with fill
+- Tab labels: text-xs below icons
 - Height: h-16
-- Border bottom for separation
 
-### Dashboard Layout
-**Metrics Cards** (4-column grid on desktop):
-- Icon + Label + Large Number display
-- Small trend indicator (up/down arrows with percentage)
-- Compact card design with p-6
-- Subtle border, rounded corners (rounded-lg)
+**Desktop Layout**:
+- Left sidebar (w-96): Search + price comparison + booking history
+- Right: Full-height map
+- No bottom tabs, sidebar navigation instead
 
-**Campaign List/Table**:
-- Full-width data table with sticky header
-- Columns: Campaign Name, Client, Status Badge, Budget, Timeline, Channels, Performance Metrics, Actions
-- Row hover states for interactivity
-- Status badges with rounded-full design
-- Action buttons (icon-only) aligned right
+### Forms & Inputs
+**Location Search Input**:
+- Icon prefix (location pin)
+- Clear button suffix when filled
+- Autocomplete dropdown: Recent (clock icon), Saved (star icon), Map results
+- Each result: name + address in text-sm
 
-### Forms (Campaign Creation/Edit)
-**Multi-Section Form Layout**:
-- Sidebar navigation showing form sections
-- Main content area with form fields
-- Section organization: Basic Info, Budget & Timeline, Channels, Objectives, Performance Metrics
+**Payment Method Cards**:
+- Horizontal scroll container
+- Card design: rounded-lg, p-4, card network logo, last 4 digits, default indicator
+- Add payment CTA card at end
 
-**Form Elements**:
-- Input fields: Full-width with consistent h-12, rounded-md borders
-- Labels: text-sm, font-medium, mb-2
-- Helper text: text-xs below inputs
-- Select dropdowns: Chevron icon, same height as inputs
-- Textarea: min-h-32 for descriptions
-- Multi-select chips: rounded-full tags with remove icons
-- Date pickers: Calendar icon prefix
+### Feedback & Status
+**Loading States**:
+- Skeleton cards for price fetching (animated pulse)
+- Map route drawing animation
+- Booking confirmation spinner overlay
 
-### Data Visualization
-**Chart Containers**:
-- Use Chart.js or Recharts library
-- Card wrapper with p-6
-- Chart title at top (text-lg, font-semibold)
-- Legend below chart
-- Responsive aspect ratio (aspect-w-16 aspect-h-9)
+**Empty States**:
+- No ride history: Illustration + "Start your first ride" CTA
+- No saved places: "Add home/work for faster booking"
 
-**Chart Types**:
-- Line charts for trends over time
-- Bar charts for campaign comparisons
-- Donut charts for budget allocation
-- Minimal grid lines, clean axes
+**Error States**:
+- Toast notifications from top (rounded-lg, p-4, shadow-lg)
+- Inline validation for location inputs
+- Booking failure modal with retry CTA
 
-### Modals & Overlays
-**Export Modal**:
-- Center-aligned modal (max-w-md)
-- Clear header with close button
-- Form fields for export options (format, date range, campaigns)
-- Two-button footer: Cancel (subtle) + Export (prominent)
+### Badges & Indicators
+**Provider Badges**:
+- "Fastest ETA" - rounded-full, text-xs
+- "Best Price" - same style
+- "Eco-Friendly" for bike/electric
+- Position: top-right of provider cards
 
-**Confirmation Dialogs**:
-- Compact design (max-w-sm)
-- Icon at top (warning/info)
-- Clear action buttons
-
-### Data Tables
-**Advanced Features**:
-- Column sorting (arrows in headers)
-- Filters above table (dropdowns for status, client, date range)
-- Search bar (icon prefix, rounded-lg)
-- Pagination at bottom
-- Row selection checkboxes for bulk actions
-- Empty state with icon + message when no data
+**Trust Elements**:
+- Provider ratings: Star icon + number (text-sm)
+- Driver ratings: Large stars + trip count
+- Safety badges: "Verified Driver", "Insurance Covered"
 
 ### Buttons & Actions
-**Button Hierarchy**:
-- Primary: Medium size, rounded-md, font-medium
-- Secondary: Border style, same sizing
-- Tertiary: Text-only with icon
-- Icon buttons: Square with p-2, rounded-md
-- Destructive actions: Use sparingly with confirmation
-
-### Status Indicators
-**Badge System**:
-- Rounded-full with px-3 py-1
-- Text-xs, font-medium
-- Different visual treatments for: Draft, Active, Paused, Completed, Archived
-
-### Empty States
-- Centered icon (large, subtle)
-- Heading + description text
-- Primary CTA button
-- Use for: No campaigns, No data in date range, Search results
+**Primary CTA**: Large touch target (min-h-14), rounded-xl, font-semibold, w-full on mobile
+**Secondary**: Outline variant, same sizing
+**Icon Buttons**: Square p-3, rounded-lg for map controls
+**Floating Action**: Large circular (w-14 h-14) for "Book Again" on history
 
 ## Icons
-**Library**: Heroicons (outline for navigation, solid for status/actions)
-**Sizing**: w-5 h-5 for inline icons, w-6 h-6 for card icons
+**Library**: Heroicons
+**Custom Needs**: Provider logos (Uber, Ola, Rapido), vehicle type icons (car, bike, auto)
+**Sizing**: w-5 h-5 standard, w-12 h-12 for provider logos, w-6 h-6 for vehicle types
+
+## Images
+**Hero Image**: Not applicable - map-centric interface
+**Provider Logos**: Brand assets from Uber, Ola, Rapido (maintain official styling)
+**Vehicle Illustrations**: Simplified side-view illustrations of car/bike/auto
+**Driver Photos**: Circular avatars (w-16 h-16) in booking confirmation
+**Empty State Illustrations**: Simple line art for no history/saved places
+**Placement**: Provider logos in comparison cards, vehicle illustrations in service type selection, driver photos in post-booking screens
 
 ## Responsive Behavior
-- Desktop (lg:): Full multi-column layouts, sidebar visible
-- Tablet (md:): 2-column grids, collapsible sidebar
-- Mobile (base): Single column, hamburger menu, stacked forms
+**Mobile (base)**: Full-screen map with bottom sheets, bottom tab navigation
+**Tablet (md:)**: Slight sidebar peek with larger bottom sheet
+**Desktop (lg:)**: Split view with persistent sidebar (w-96), no bottom tabs
 
 ## Animation Guidelines
-Use sparingly:
-- Subtle transitions on hover (transition-colors duration-200)
-- Loading spinners for data fetch
-- Modal fade-in/out
-- No complex scroll animations or micro-interactions
+**Essential Only**:
+- Bottom sheet slide (duration-300, ease-out)
+- Provider card selection scale (scale-105 on active)
+- Map marker drop animation
+- Price update fade (transition-opacity)
+- Route polyline drawing
+**No**: Excessive page transitions, decorative animations
+
+## Accessibility
+- Touch targets minimum 44x44 (h-14 buttons)
+- High contrast for prices and CTAs
+- Clear focus states for keyboard navigation on desktop
+- Screen reader labels for map elements
+- Haptic feedback on booking confirmation (mobile)

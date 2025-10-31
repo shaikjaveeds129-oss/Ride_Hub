@@ -1,183 +1,127 @@
-import { type User, type InsertUser, type Campaign, type InsertCampaign } from "@shared/schema";
-import { randomUUID } from "crypto";
+// RideHub storage interface using PostgreSQL database
+import { 
+  users, savedLocations, rides, paymentMethods,
+  type User, type InsertUser,
+  type SavedLocation, type InsertSavedLocation,
+  type Ride, type InsertRide,
+  type PaymentMethod, type InsertPaymentMethod
+} from "@shared/schema";
+import { db } from "./db";
+import { eq, and, desc } from "drizzle-orm";
 
 export interface IStorage {
+  // User operations
   getUser(id: string): Promise<User | undefined>;
-  getUserByUsername(username: string): Promise<User | undefined>;
+  getUserByEmail(email: string): Promise<User | undefined>;
   createUser(user: InsertUser): Promise<User>;
   
-  getCampaign(id: string): Promise<Campaign | undefined>;
-  getAllCampaigns(): Promise<Campaign[]>;
-  createCampaign(campaign: InsertCampaign): Promise<Campaign>;
-  updateCampaign(id: string, campaign: Partial<InsertCampaign>): Promise<Campaign | undefined>;
-  deleteCampaign(id: string): Promise<boolean>;
+  // Saved locations
+  getSavedLocations(userId: string): Promise<SavedLocation[]>;
+  createSavedLocation(location: InsertSavedLocation): Promise<SavedLocation>;
+  deleteSavedLocation(id: string, userId: string): Promise<boolean>;
+  
+  // Rides
+  getRide(id: string): Promise<Ride | undefined>;
+  getUserRides(userId: string): Promise<Ride[]>;
+  createRide(ride: InsertRide): Promise<Ride>;
+  updateRide(id: string, updates: Partial<InsertRide>): Promise<Ride | undefined>;
+  
+  // Payment methods
+  getPaymentMethods(userId: string): Promise<PaymentMethod[]>;
+  createPaymentMethod(method: InsertPaymentMethod): Promise<PaymentMethod>;
+  deletePaymentMethod(id: string, userId: string): Promise<boolean>;
+  setDefaultPaymentMethod(id: string, userId: string): Promise<void>;
 }
 
-export class MemStorage implements IStorage {
-  private users: Map<string, User>;
-  private campaigns: Map<string, Campaign>;
-
-  constructor() {
-    this.users = new Map();
-    this.campaigns = new Map();
-    this.seedCampaigns();
-  }
-
-  private seedCampaigns() {
-    const sampleCampaigns: InsertCampaign[] = [
-      {
-        name: "Q4 Product Launch",
-        client: "TechCorp Industries",
-        status: "active",
-        budget: "75000",
-        spend: "42500",
-        startDate: "2025-10-01",
-        endDate: "2025-12-31",
-        objectives: "Launch new product line with awareness campaign targeting tech professionals. Achieve 50k impressions and 2k conversions in Q4.",
-        channels: ["social", "search", "email"],
-        impressions: 125000,
-        clicks: 8500,
-        conversions: 425,
-      },
-      {
-        name: "Holiday Sale Campaign",
-        client: "Retail Solutions Ltd",
-        status: "active",
-        budget: "50000",
-        spend: "28000",
-        startDate: "2025-11-15",
-        endDate: "2025-12-25",
-        objectives: "Drive holiday sales with targeted promotions and seasonal messaging. Focus on conversion optimization.",
-        channels: ["display", "social", "email"],
-        impressions: 98000,
-        clicks: 6200,
-        conversions: 310,
-      },
-      {
-        name: "Brand Awareness Initiative",
-        client: "Global Brands Co",
-        status: "completed",
-        budget: "100000",
-        spend: "95000",
-        startDate: "2025-07-01",
-        endDate: "2025-09-30",
-        objectives: "Increase brand recognition in key markets through multi-channel storytelling and engagement campaigns.",
-        channels: ["video", "social", "content", "display"],
-        impressions: 450000,
-        clicks: 22500,
-        conversions: 1125,
-      },
-      {
-        name: "Lead Generation Campaign",
-        client: "B2B Services Inc",
-        status: "active",
-        budget: "60000",
-        spend: "35000",
-        startDate: "2025-09-01",
-        endDate: "2025-11-30",
-        objectives: "Generate qualified leads for B2B services through targeted content marketing and LinkedIn advertising.",
-        channels: ["search", "content", "email"],
-        impressions: 75000,
-        clicks: 5250,
-        conversions: 525,
-      },
-      {
-        name: "Summer Promotion",
-        client: "Fashion Retail Group",
-        status: "paused",
-        budget: "40000",
-        spend: "18000",
-        startDate: "2025-06-01",
-        endDate: "2025-08-31",
-        objectives: "Promote summer collection with special discounts and influencer partnerships.",
-        channels: ["social", "display"],
-        impressions: 65000,
-        clicks: 3250,
-        conversions: 162,
-      },
-      {
-        name: "App Launch Campaign",
-        client: "Mobile First StartUp",
-        status: "draft",
-        budget: "80000",
-        spend: "0",
-        startDate: "2026-01-15",
-        endDate: "2026-03-15",
-        objectives: "Launch mobile app with beta testing program and early adopter incentives. Build initial user base.",
-        channels: ["social", "search", "video"],
-        impressions: 0,
-        clicks: 0,
-        conversions: 0,
-      },
-    ];
-
-    sampleCampaigns.forEach((campaign) => {
-      const id = randomUUID();
-      const fullCampaign: Campaign = {
-        ...campaign,
-        id,
-        createdAt: new Date(),
-      };
-      this.campaigns.set(id, fullCampaign);
-    });
-  }
-
+export class DatabaseStorage implements IStorage {
+  // User operations
   async getUser(id: string): Promise<User | undefined> {
-    return this.users.get(id);
+    const [user] = await db.select().from(users).where(eq(users.id, id));
+    return user || undefined;
   }
 
-  async getUserByUsername(username: string): Promise<User | undefined> {
-    return Array.from(this.users.values()).find(
-      (user) => user.username === username,
-    );
+  async getUserByEmail(email: string): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.email, email));
+    return user || undefined;
   }
 
   async createUser(insertUser: InsertUser): Promise<User> {
-    const id = randomUUID();
-    const user: User = { ...insertUser, id };
-    this.users.set(id, user);
+    const [user] = await db.insert(users).values(insertUser).returning();
     return user;
   }
 
-  async getCampaign(id: string): Promise<Campaign | undefined> {
-    return this.campaigns.get(id);
+  // Saved locations
+  async getSavedLocations(userId: string): Promise<SavedLocation[]> {
+    return await db.select().from(savedLocations)
+      .where(eq(savedLocations.userId, userId))
+      .orderBy(savedLocations.createdAt);
   }
 
-  async getAllCampaigns(): Promise<Campaign[]> {
-    return Array.from(this.campaigns.values());
+  async createSavedLocation(location: InsertSavedLocation): Promise<SavedLocation> {
+    const [created] = await db.insert(savedLocations).values(location).returning();
+    return created;
   }
 
-  async createCampaign(insertCampaign: InsertCampaign): Promise<Campaign> {
-    const id = randomUUID();
-    const campaign: Campaign = {
-      ...insertCampaign,
-      id,
-      createdAt: new Date(),
-    };
-    this.campaigns.set(id, campaign);
-    return campaign;
+  async deleteSavedLocation(id: string, userId: string): Promise<boolean> {
+    const result = await db.delete(savedLocations)
+      .where(and(eq(savedLocations.id, id), eq(savedLocations.userId, userId)));
+    return result.rowCount ? result.rowCount > 0 : false;
   }
 
-  async updateCampaign(
-    id: string,
-    updates: Partial<InsertCampaign>
-  ): Promise<Campaign | undefined> {
-    const existing = this.campaigns.get(id);
-    if (!existing) {
-      return undefined;
-    }
-
-    const updated: Campaign = {
-      ...existing,
-      ...updates,
-    };
-    this.campaigns.set(id, updated);
-    return updated;
+  // Rides
+  async getRide(id: string): Promise<Ride | undefined> {
+    const [ride] = await db.select().from(rides).where(eq(rides.id, id));
+    return ride || undefined;
   }
 
-  async deleteCampaign(id: string): Promise<boolean> {
-    return this.campaigns.delete(id);
+  async getUserRides(userId: string): Promise<Ride[]> {
+    return await db.select().from(rides)
+      .where(eq(rides.userId, userId))
+      .orderBy(desc(rides.bookedAt));
+  }
+
+  async createRide(insertRide: InsertRide): Promise<Ride> {
+    const [ride] = await db.insert(rides).values(insertRide).returning();
+    return ride;
+  }
+
+  async updateRide(id: string, updates: Partial<InsertRide>): Promise<Ride | undefined> {
+    const [updated] = await db.update(rides)
+      .set(updates)
+      .where(eq(rides.id, id))
+      .returning();
+    return updated || undefined;
+  }
+
+  // Payment methods
+  async getPaymentMethods(userId: string): Promise<PaymentMethod[]> {
+    return await db.select().from(paymentMethods)
+      .where(eq(paymentMethods.userId, userId))
+      .orderBy(paymentMethods.createdAt);
+  }
+
+  async createPaymentMethod(method: InsertPaymentMethod): Promise<PaymentMethod> {
+    const [created] = await db.insert(paymentMethods).values(method).returning();
+    return created;
+  }
+
+  async deletePaymentMethod(id: string, userId: string): Promise<boolean> {
+    const result = await db.delete(paymentMethods)
+      .where(and(eq(paymentMethods.id, id), eq(paymentMethods.userId, userId)));
+    return result.rowCount ? result.rowCount > 0 : false;
+  }
+
+  async setDefaultPaymentMethod(id: string, userId: string): Promise<void> {
+    // First, unset all defaults for this user
+    await db.update(paymentMethods)
+      .set({ isDefault: false })
+      .where(eq(paymentMethods.userId, userId));
+    
+    // Then set the new default
+    await db.update(paymentMethods)
+      .set({ isDefault: true })
+      .where(and(eq(paymentMethods.id, id), eq(paymentMethods.userId, userId)));
   }
 }
 
-export const storage = new MemStorage();
+export const storage = new DatabaseStorage();
